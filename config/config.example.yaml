@@ -1,0 +1,37 @@
+detection:
+  mode: body
+  rate: 5
+
+camera:
+  index: 0
+
+email:
+  enabled: true
+  smtp_host: smtp.example.com
+  smtp_port: 587
+  username: your-email@example.com
+  password: your-app-password
+  from_addr: your-email@example.com
+  to_addrs:
+    - recipient@example.com
+  use_tls: true
+
+recording:
+  enabled: true
+  stop_delay: 30
+  max_duration: 300
+
+paths:
+  recordings: data/recordings
+  known_faces: data/known_faces
+  logs: data/logs
+  screenshots: data/screenshots
+
+logging:
+  level: INFO
+  max_size_mb: 10
+  backup_count: 5
+
+face_recognition:
+  tolerance: 0.6
+  model: hog

@@ -1,0 +1,724 @@
+openapi: 3.0.3
+info:
+  title: 入侵检测报警系统 API
+  description: 入侵检测系统的 REST API 接口，用于未来前后端集成
+  version: 1.0.0
+  contact:
+    name: API Support
+
+servers:
+  - url: http://localhost:8000/api/v1
+    description: 本地开发服务器
+
+tags:
+  - name: system
+    description: 系统管理
+  - name: detection
+    description: 检测控制
+  - name: faces
+    description: 人脸管理
+  - name: alerts
+    description: 警报管理
+  - name: recordings
+    description: 录制管理
+
+paths:
+  /system/status:
+    get:
+      tags: [system]
+      summary: 获取系统状态
+      operationId: getSystemStatus
+      responses:
+        '200':
+          description: 系统状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemStatus'
+
+  /system/config:
+    get:
+      tags: [system]
+      summary: 获取系统配置
+      operationId: getSystemConfig
+      responses:
+        '200':
+          description: 当前配置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemConfig'
+    put:
+      tags: [system]
+      summary: 更新系统配置
+      operationId: updateSystemConfig
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemConfigUpdate'
+      responses:
+        '200':
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemConfig'
+        '400':
+          description: 配置无效
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /detection/start:
+    post:
+      tags: [detection]
+      summary: 启动检测
+      operationId: startDetection
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode:
+                  $ref: '#/components/schemas/DetectionMode'
+      responses:
+        '200':
+          description: 检测已启动
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetectionStatus'
+        '409':
+          description: 检测已在运行
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /detection/stop:
+    post:
+      tags: [detection]
+      summary: 停止检测
+      operationId: stopDetection
+      responses:
+        '200':
+          description: 检测已停止
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetectionStatus'
+
+  /detection/status:
+    get:
+      tags: [detection]
+      summary: 获取检测状态
+      operationId: getDetectionStatus
+      responses:
+        '200':
+          description: 检测状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetectionStatus'
+
+  /faces:
+    get:
+      tags: [faces]
+      summary: 获取已注册人脸列表
+      operationId: listKnownFaces
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: 人脸列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnownFaceList'
+    post:
+      tags: [faces]
+      summary: 注册新人脸
+      operationId: registerFace
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [person_name, image]
+              properties:
+                person_name:
+                  type: string
+                  description: 人员姓名
+                image:
+                  type: string
+                  format: binary
+                  description: 人脸图片
+                notes:
+                  type: string
+                  description: 备注
+      responses:
+        '201':
+          description: 注册成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnownFace'
+        '400':
+          description: 图片无效或未检测到人脸
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /faces/{person_id}:
+    get:
+      tags: [faces]
+      summary: 获取人脸详情
+      operationId: getKnownFace
+      parameters:
+        - name: person_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 人脸详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnownFace'
+        '404':
+          description: 人脸不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags: [faces]
+      summary: 删除已注册人脸
+      operationId: deleteKnownFace
+      parameters:
+        - name: person_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: 删除成功
+        '404':
+          description: 人脸不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /alerts:
+    get:
+      tags: [alerts]
+      summary: 获取警报列表
+      operationId: listAlerts
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AlertStatus'
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: 警报列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertList'
+
+  /alerts/{alert_id}:
+    get:
+      tags: [alerts]
+      summary: 获取警报详情
+      operationId: getAlert
+      parameters:
+        - name: alert_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 警报详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+        '404':
+          description: 警报不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /alerts/{alert_id}/acknowledge:
+    post:
+      tags: [alerts]
+      summary: 确认警报
+      operationId: acknowledgeAlert
+      parameters:
+        - name: alert_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 确认成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+
+  /alerts/{alert_id}/resolve:
+    post:
+      tags: [alerts]
+      summary: 解决警报
+      operationId: resolveAlert
+      parameters:
+        - name: alert_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 解决成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+
+  /recordings:
+    get:
+      tags: [recordings]
+      summary: 获取录制列表
+      operationId: listRecordings
+      parameters:
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: 录制列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordingList'
+
+  /recordings/{recording_id}:
+    get:
+      tags: [recordings]
+      summary: 获取录制详情
+      operationId: getRecording
+      parameters:
+        - name: recording_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 录制详情
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recording'
+        '404':
+          description: 录制不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags: [recordings]
+      summary: 删除录制
+      operationId: deleteRecording
+      parameters:
+        - name: recording_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: 删除成功
+        '404':
+          description: 录制不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /recordings/{recording_id}/download:
+    get:
+      tags: [recordings]
+      summary: 下载录制视频
+      operationId: downloadRecording
+      parameters:
+        - name: recording_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 视频文件
+          content:
+            video/x-msvideo:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: 录制不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    DetectionMode:
+      type: string
+      enum: [body, face]
+      description: 检测模式
+
+    AlertStatus:
+      type: string
+      enum: [active, acknowledged, resolved]
+      description: 警报状态
+
+    RecordingStatus:
+      type: string
+      enum: [recording, completed, failed]
+      description: 录制状态
+
+    SystemStatus:
+      type: object
+      required: [running, mode, uptime]
+      properties:
+        running:
+          type: boolean
+          description: 检测是否运行中
+        mode:
+          $ref: '#/components/schemas/DetectionMode'
+        uptime:
+          type: integer
+          description: 运行时间(秒)
+        total_detections:
+          type: integer
+          description: 总检测次数
+        total_alerts:
+          type: integer
+          description: 总警报次数
+        active_alerts:
+          type: integer
+          description: 活动警报数
+
+    SystemConfig:
+      type: object
+      properties:
+        detection_mode:
+          $ref: '#/components/schemas/DetectionMode'
+        detection_rate:
+          type: integer
+          minimum: 1
+          maximum: 30
+        camera_index:
+          type: integer
+        email:
+          $ref: '#/components/schemas/EmailConfig'
+        recording:
+          $ref: '#/components/schemas/RecordingConfig'
+        paths:
+          $ref: '#/components/schemas/PathsConfig'
+
+    SystemConfigUpdate:
+      type: object
+      properties:
+        detection_mode:
+          $ref: '#/components/schemas/DetectionMode'
+        detection_rate:
+          type: integer
+          minimum: 1
+          maximum: 30
+        email:
+          $ref: '#/components/schemas/EmailConfigUpdate'
+        recording:
+          $ref: '#/components/schemas/RecordingConfigUpdate'
+
+    EmailConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        smtp_host:
+          type: string
+        smtp_port:
+          type: integer
+        from_addr:
+          type: string
+          format: email
+        to_addrs:
+          type: array
+          items:
+            type: string
+            format: email
+        use_tls:
+          type: boolean
+
+    EmailConfigUpdate:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        smtp_host:
+          type: string
+        smtp_port:
+          type: integer
+        username:
+          type: string
+        password:
+          type: string
+        from_addr:
+          type: string
+          format: email
+        to_addrs:
+          type: array
+          items:
+            type: string
+            format: email
+
+    RecordingConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        stop_delay:
+          type: integer
+          minimum: 5
+          maximum: 300
+        max_duration:
+          type: integer
+          minimum: 30
+          maximum: 3600
+
+    RecordingConfigUpdate:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        stop_delay:
+          type: integer
+        max_duration:
+          type: integer
+
+    PathsConfig:
+      type: object
+      properties:
+        recordings:
+          type: string
+        known_faces:
+          type: string
+        logs:
+          type: string
+
+    DetectionStatus:
+      type: object
+      required: [running, mode]
+      properties:
+        running:
+          type: boolean
+        mode:
+          $ref: '#/components/schemas/DetectionMode'
+        started_at:
+          type: string
+          format: date-time
+        detection_count:
+          type: integer
+
+    KnownFace:
+      type: object
+      required: [person_id, person_name, registered_at]
+      properties:
+        person_id:
+          type: string
+          format: uuid
+        person_name:
+          type: string
+        registered_at:
+          type: string
+          format: date-time
+        image_url:
+          type: string
+          format: uri
+        notes:
+          type: string
+
+    KnownFaceList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnownFace'
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    Alert:
+      type: object
+      required: [alert_id, triggered_at, alert_type, status]
+      properties:
+        alert_id:
+          type: string
+          format: uuid
+        triggered_at:
+          type: string
+          format: date-time
+        alert_type:
+          type: string
+          enum: [body_intrusion, stranger_detected]
+        status:
+          $ref: '#/components/schemas/AlertStatus'
+        screenshot_url:
+          type: string
+          format: uri
+        recording_id:
+          type: string
+          format: uuid
+
+    AlertList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alert'
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    Recording:
+      type: object
+      required: [recording_id, alert_id, start_time, status]
+      properties:
+        recording_id:
+          type: string
+          format: uuid
+        alert_id:
+          type: string
+          format: uuid
+        start_time:
+          type: string
+          format: date-time
+        end_time:
+          type: string
+          format: date-time
+        duration:
+          type: integer
+          description: 时长(秒)
+        file_size:
+          type: integer
+          description: 文件大小(字节)
+        status:
+          $ref: '#/components/schemas/RecordingStatus'
+        download_url:
+          type: string
+          format: uri
+
+    RecordingList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Recording'
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
