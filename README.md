@@ -1,5 +1,5 @@
 # 家用的 弱鸡的 主打一个能用就行的 入侵检测报警系统
-**项目使用speckit+Qoder开发 没有一滴汗水 代码也许没有很优美 主打能用就行**\
+**项目使用speckit+Qoder开发 没有一滴汗水 全是Token 包括底下的Readme 代码也许没有很优美 主打能用就行**\
 \
 基于计算机视觉的智能入侵检测系统，支持人体检测和陌生人脸识别，提供实时告警、视频录制和邮件通知功能。
 web相关目前还没有做 背后有精力就做前后端吧 只是让ai留了可扩展的地方
@@ -192,37 +192,3 @@ uv run pytest
 uv run black src/ tests/
 uv run isort src/ tests/
 ```
-
-## 常见问题
-
-### 1. 提示缺少 face_recognition_models
-
-确保已安装 setuptools：
-
-```bash
-uv pip install setuptools
-```
-
-### 2. 摄像头无法打开
-
-- 检查摄像头索引是否正确（通常为 0）
-- 确认摄像头未被其他程序占用
-- Linux 系统检查用户权限
-
-### 3. 人脸识别准确率低
-
-- 调整 `face_recognition.tolerance` 参数（降低值提高严格度）
-- 使用 `cnn` 模型替代 `hog`（需要 GPU 支持）
-- 确保人脸图片清晰且光照充足
-
-## 许可证
-
-本项目采用 MIT 许可证。
-
-## 贡献指南
-
-欢迎提交 Issue 和 Pull Request。
-
-## 联系方式
-
-如有问题或建议，请通过 Issue 反馈。
